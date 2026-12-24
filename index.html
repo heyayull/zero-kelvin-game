@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZERO KELVIN - Escape the Frozen Lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#071525;color:#eaf7ff;font-family:Arial,sans-serif;text-align:center}
+header{padding:18px;background:#102b43;border-bottom:2px solid #38bdf8}
+h1{margin:0;color:#67e8f9;letter-spacing:3px}
+header p{margin:7px 0 0;color:#c5e8fa}
+#game{width:min(95vw,900px);margin:18px auto 8px;display:block;border:3px solid #38bdf8;border-radius:12px;background:#102c46}
+.panel{width:min(95vw,900px);margin:10px auto;padding:14px;background:#12304a;border-radius:12px}
+.stats{display:flex;justify-content:space-around;flex-wrap:wrap;gap:12px;font-weight:bold}
+#message{min-height:48px;line-height:1.5;color:#c9f3ff;margin:12px 0}
+button{background:#0891b2;color:white;border:0;padding:12px 18px;border-radius:9px;font-weight:bold;cursor:pointer;margin:5px}
+button:hover{background:#0e7490}
+button:disabled{opacity:.4;cursor:not-allowed}
+#controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+#controls button{min-width:65px;font-size:19px}
+#quiz button{display:block;width:100%;max-width:500px;margin:8px auto}
+small{color:#a9c7dc}
+</style>
+</head>
+<body>
+<header>
+<h1>❄ ZERO KELVIN ❄</h1>
+<p>ESCAPE THE FROZEN LAB — Game Hukum III Termodinamika</p>
+</header>
+
+<canvas id="game" width="900" height="450"></canvas>
+
+<div class="panel">
+ <div class="stats">
+  <span id="level">LEVEL 1 / 4</span>
+  <span id="score">⭐ Skor: 0</span>
+  <span id="temp">🌡️ Suhu: 300 K</span>
+  <span id="crystals">💎 Kristal: 0/3</span>
+ </div>
+ <div id="message">Laboratorium membeku! Bergeraklah dan kumpulkan 3 kristal untuk membuka pintu.</div>
+ <div id="actions"></div>
+ <div id="quiz"></div>
+</div>
+
+<div class="panel">
+ <b>Kontrol permainan</b>
+ <p>⬅️ ➡️ atau A/D = bergerak | Spasi / W / ↑ = lompat | E = interaksi</p>
+ <div id="controls">
+  <button id="left">⬅️</button>
+  <button id="jump">⬆️ LOMPAT</button>
+  <button id="right">➡️</button>
+  <button id="interact">E</button>
+ </div>
+ <small>Gunakan keyboard atau tombol di layar HP.</small>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const message=document.getElementById("message");
+const actions=document.getElementById("actions");
+const quiz=document.getElementById("quiz");
+
+let level=1,score=0,temp=300,collected=0;
+let keys={},camera=0,gameOver=false;
+let player={x:65,y:320,w:30,h:42,vx:0,vy:0,ground:false};
+let crystals=[
+ {x:270,y:330,taken:false},
+ {x:490,y:260,taken:false},
+ {x:720,y:330,taken:false}
+];
+const platforms=[
+ {x:0,y:400,w:900,h:50},
+ {x:180,y:345,w:150,h:18},
+ {x:400,y:300,w:150,h:18},
+ {x:650,y:345,w:150,h:18}
+];
+
+function say(t){message.textContent=t}
+function updateStats(){
+ document.getElementById("level").textContent="LEVEL "+level+" / 4";
+ document.getElementById("score").textContent="⭐ Skor: "+score;
+ document.getElementById("temp").textContent="🌡️ Suhu: "+(temp<1?temp.toExponential(2):temp.toFixed(2))+" K";
+ document.getElementById("crystals").textContent="💎 Kristal: "+collected+"/3";
+}
+function resetPlayer(){player.x=65;player.y=320;player.vx=0;player.vy=0}
+function nextLevel(){
+ level++;resetPlayer();actions.innerHTML="";quiz.innerHTML="";
+ if(level===2){
+  say("LEVEL 2 — COOLING MACHINE. Temukan mesin pendingin di sebelah kanan, lalu tekan E untuk menurunkan suhu.");
+ }else if(level===3){
+  say("LEVEL 3 — ENTROPY CHALLENGE. Jawab pertanyaan ilmiah untuk membuka pintu berikutnya.");
+  showQuiz();
+ }else if(level===4){
+  say("FINAL LEVEL — IMPOSSIBLE ZERO. Cobalah mencapai tepat 0 K!");
+  actions.innerHTML='<button onclick="tryZero()">❄️ Coba capai 0 K</button>';
+ }
+ updateStats();
+}
+function showQuiz(){
+ quiz.innerHTML="<h3>Jika kristal sempurna memiliki satu keadaan dasar (W = 1), berapakah entropinya menurut persamaan Boltzmann?</h3>";
+ [["S = kB ln 1 = 0",true],["S = kB × 1",false],["S selalu tak terhingga",false]].forEach(([label,correct])=>{
+  let b=document.createElement("button");b.textContent=label;
+  b.onclick=()=>{
+   if(correct){score+=100;updateStats();say("Benar! S = kB ln W. Karena W = 1, maka ln 1 = 0 dan entropi kristal sempurna pada 0 K adalah nol.");quiz.innerHTML="";actions.innerHTML='<button onclick="nextLevel()">Lanjut ke Final Level ➜</button>'}
+   else say("Belum tepat. Ingat persamaan Boltzmann: S = kB ln W. Coba lagi!");
+  };quiz.appendChild(b);
+ });
+}
+function tryZero(){
+ say("Kamu tidak bisa mencapai tepat 0 K melalui proses fisik berhingga. Suhu hanya dapat didekati. Itulah prinsip ketaktercapaian pada Hukum III Termodinamika!");
+ actions.innerHTML='<h2>🏆 LAB BERHASIL DISELAMATKAN!</h2><p>Skor akhir: '+score+'</p><button onclick="restart()">MAIN LAGI</button>';
+}
+function restart(){
+ level=1;score=0;temp=300;collected=0;
+ crystals.forEach(c=>c.taken=false);resetPlayer();
+ actions.innerHTML="";quiz.innerHTML="";
+ say("Petualangan dimulai kembali! Kumpulkan 3 kristal.");
+ updateStats();
+}
+function interact(){
+ if(level===2 && player.x>700 && player.x<870){
+  if(temp>0.01){
+   temp/=2;score+=20;
+   say("Mesin aktif! Suhu turun menjadi "+temp.toExponential(2)+" K. Entropi kristal juga semakin mendekati nol.");
+   updateStats();
+  }
+  if(temp<=0.01){
+   say("Suhu sudah sangat dekat dengan 0 K! Perhatikan bahwa nilainya belum tepat nol.");
+   actions.innerHTML='<button onclick="nextLevel()">Lanjut ke Level 3 ➜</button>';
+  }
+ }else if(level===1){
+  say("Cari kristal biru di sekitar laboratorium. Dekati dan sentuh semuanya!");
+ }else if(level===2){
+  say("Cari mesin pendingin yang berada di ujung kanan laboratorium.");
+ }
+}
+function jump(){if(player.ground){player.vy=-12;player.ground=false}}
+window.addEventListener("keydown",e=>{
+ keys[e.key.toLowerCase()]=true;
+ if([" ","arrowup","arrowleft","arrowright"].includes(e.key.toLowerCase()))e.preventDefault();
+ if(e.key.toLowerCase()===" ")jump();
+ if(e.key.toLowerCase()==="e")interact();
+});
+window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+function holdButton(id,key){
+ let b=document.getElementById(id);
+ b.addEventListener("pointerdown",e=>{e.preventDefault();keys[key]=true});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[key]=false));
+}
+holdButton("left","arrowleft");holdButton("right","arrowright");
+document.getElementById("jump").addEventListener("pointerdown",jump);
+document.getElementById("interact").addEventListener("click",interact);
+
+function draw(){
+ ctx.clearRect(0,0,900,450);
+ let bg=ctx.createLinearGradient(0,0,0,450);
+ bg.addColorStop(0,"#102e50");bg.addColorStop(1,"#071525");
+ ctx.fillStyle=bg;ctx.fillRect(0,0,900,450);
+ // Salju dan lampu
+ for(let i=0;i<45;i++){
+  let x=(i*137+Date.now()/45)%900,y=(i*71)%390;
+  ctx.fillStyle="#b8edff";ctx.fillRect(x,y,3,3);
+ }
+ // Dinding laboratorium
+ ctx.fillStyle="#244b68";
+ for(let x=0;x<900;x+=100)ctx.fillRect(x,70,4,300);
+ ctx.fillStyle="#183c59";ctx.fillRect(0,380,900,70);
+ ctx.fillStyle="#5bd8ed";ctx.fillRect(0,380,900,4);
+
+ if(level===1){
+  platforms.forEach(p=>{ctx.fillStyle="#527f9a";ctx.fillRect(p.x,p.y,p.w,p.h)});
+  crystals.forEach(c=>{
+   if(!c.taken){
+    ctx.fillStyle="#67e8f9";ctx.beginPath();
+    ctx.moveTo(c.x,c.y-15);ctx.lineTo(c.x+12,c.y);ctx.lineTo(c.x,c.y+15);ctx.lineTo(c.x-12,c.y);ctx.closePath();ctx.fill();
+    ctx.fillStyle="white";ctx.fillRect(c.x-2,c.y-7,4,10);
+   }
+  });
+  ctx.fillStyle="#facc15";ctx.fillRect(835,325,35,55);
+  ctx.fillStyle="#fff";ctx.font="14px Arial";ctx.fillText("PINTU",825,315);
+ }else if(level===2){
+  ctx.fillStyle="#527f9a";ctx.fillRect(0,380,900,20);
+  ctx.fillStyle="#0e7490";ctx.fillRect(735,260,110,120);
+  ctx.fillStyle="#67e8f9";ctx.fillRect(755,280,70,55);
+  ctx.fillStyle="white";ctx.font="bold 16px Arial";ctx.fillText("COOLER",758,310);
+  ctx.fillStyle="#a5f3fc";ctx.fillRect(780,230,20,30);
+  ctx.fillStyle="#fff";ctx.font="15px Arial";ctx.fillText("Dekati mesin & tekan E",650,210);
+ }else{
+  ctx.fillStyle="#527f9a";ctx.fillRect(0,380,900,20);
+  ctx.fillStyle="#67e8f9";ctx.font="bold 24px Arial";ctx.fillText(level===3?"ENTROPY LAB":"ABSOLUTE ZERO",300,180);
+  ctx.font="18px Arial";ctx.fillText("Suhu: "+temp.toExponential(2)+" K",350,225);
+ }
+ // Player
+ ctx.fillStyle="#fbbf24";ctx.fillRect(player.x,player.y,player.w,player.h);
+ ctx.fillStyle="#1e293b";ctx.fillRect(player.x+6,player.y+9,5,5);ctx.fillRect(player.x+19,player.y+9,5,5);
+ ctx.fillStyle="#38bdf8";ctx.fillRect(player.x+5,player.y+27,20,15);
+ ctx.fillStyle="#fff";ctx.font="13px Arial";ctx.fillText("KAMU",player.x-5,player.y-8);
+}
+function physics(){
+ if(level<=2){
+  if(keys["arrowleft"]||keys["a"])player.vx=-4;
+  else if(keys["arrowright"]||keys["d"])player.vx=4;
+  else player.vx=0;
+  player.x+=player.vx;
+  player.x=Math.max(0,Math.min(860,player.x));
+  player.vy+=0.55;player.y+=player.vy;player.ground=false;
+  let surfaces=level===1?platforms:[{x:0,y:400,w:900,h:50}];
+  surfaces.forEach(p=>{
+   if(player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h<=p.y+20&&player.vy>=0){
+    player.y=p.y-player.h;player.vy=0;player.ground=true;
+   }
+  });
+  if(level===1){
+   crystals.forEach(c=>{
+    if(!c.taken&&Math.abs(player.x+15-c.x)<25&&Math.abs(player.y+20-c.y)<30){
+     c.taken=true;collected++;score+=50;updateStats();
+     say("Kristal ditemukan! "+collected+" dari 3 kristal berhasil dikumpulkan.");
+    }
+   });
+   if(collected===3&&!actions.innerHTML){
+    say("Semua kristal terkumpul! Kamu menemukan kristal sempurna. Lanjutkan ke pintu.");
+    actions.innerHTML='<button onclick="nextLevel()">Buka Pintu ➜</button>';
+   }
+  }
+ }
+ draw();requestAnimationFrame(physics);
+}
+updateStats();physics();
+</script>
+</body>
+</html>
